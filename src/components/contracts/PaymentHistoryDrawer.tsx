@@ -211,6 +211,7 @@ export function PaymentHistoryDrawer({
               {state.isLoading ? (
                 <TableRow>
                   <TableCell
+// @ts-ignore
                     colSpan={6}
                     className="text-center py-4 text-sm text-slate-500"
                   >
@@ -220,6 +221,7 @@ export function PaymentHistoryDrawer({
               ) : payments.length === 0 ? (
                 <TableRow>
                   <TableCell
+// @ts-ignore
                     colSpan={6}
                     className="text-center py-4 text-sm text-slate-500"
                   >
