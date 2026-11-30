@@ -76,60 +76,67 @@ export default function HomePage() {
         (c.contract_number && c.contract_number.toLowerCase().includes(q));
 
       if (!matchesQuery) return false;
-      if (activeTab === "all") return true;
+      
+      // Determine if contract is expired (end_date < today)
+      const endDate = c.end_date ? startOfDay(new Date(c.end_date)) : null;
+      const isExpired = endDate !== null && endDate < baseDate!;
+      
+      if (activeTab === "all") {
+        // Show only active (non-expired) contracts
+        return !isExpired;
+      }
       if (!baseDate) return true;
 
       const paidUntil = c.paid_until_date ? startOfDay(new Date(c.paid_until_date)) : null;
-      const endDate = c.end_date ? startOfDay(new Date(c.end_date)) : null;
       const diffDaysToEnd = endDate
-        ? Math.ceil((endDate.getTime() - baseDate.getTime()) / (1000 * 60 * 60 * 24))
+        ? Math.ceil((endDate!.getTime() - baseDate.getTime()) / (1000 * 60 * 60 * 24))
         : null;
       const diffDaysToPaid = paidUntil
         ? Math.ceil((paidUntil.getTime() - baseDate.getTime()) / (1000 * 60 * 60 * 24))
         : null;
 
       if (activeTab === "overdue") {
-        return paidUntil !== null && paidUntil < baseDate;
+        return paidUntil !== null && paidUntil < baseDate && !isExpired;
       }
       if (activeTab === "upcoming") {
-        return diffDaysToPaid !== null && diffDaysToPaid >= 0 && diffDaysToPaid <= 15;
+        return diffDaysToPaid !== null && diffDaysToPaid >= 0 && diffDaysToPaid <= 15 && !isExpired;
       }
       if (activeTab === "expiring") {
-        return diffDaysToEnd !== null && diffDaysToEnd >= 0 && diffDaysToEnd <= 30;
+        return diffDaysToEnd !== null && diffDaysToEnd >= 0 && diffDaysToEnd <= 30 && !isExpired;
       }
       if (activeTab === "archived") {
-        return diffDaysToEnd !== null && diffDaysToEnd < 0;
+        return isExpired;
       }
       return true;
     });
   }, [contracts, searchQuery, activeTab, baseDate]);
 
   const kpis = useMemo(() => {
-    const activeCount = contracts.length;
-    const monthlyTotal = contracts.reduce((sum, c) => sum + Number(c.monthly_fee || 0), 0);
-
-    if (!baseDate) {
-      return {
-        activeCount,
-        monthlyTotal,
-        overdueCount: 0,
-        overdueAmount: 0,
-        upcomingCount: 0,
-        expiringCount: 0,
-      };
-    }
-
+    let activeCount = 0;
+    let monthlyTotal = 0;
     let overdueCount = 0;
     let overdueAmount = 0;
     let upcomingCount = 0;
     let expiringCount = 0;
+    let expiredCount = 0;
 
     for (const c of contracts) {
       const fee = Number(c.monthly_fee || 0);
+      const endDate = c.end_date ? startOfDay(new Date(c.end_date)) : null;
+      const isExpired = endDate !== null && endDate < baseDate!;
+      
+      if (isExpired) {
+        expiredCount += 1;
+        continue;
+      }
+
+      activeCount += 1;
+      monthlyTotal += fee;
+
       if (c.paid_until_date) {
         const paidUntil = startOfDay(new Date(c.paid_until_date));
-        const diffPaid = Math.ceil((paidUntil.getTime() - baseDate.getTime()) / (1000 * 60 * 60 * 24));
-        if (paidUntil < baseDate) {
+        const diffPaid = Math.ceil((paidUntil.getTime() - baseDate!.getTime()) / (1000 * 60 * 60 * 24));
+        if (paidUntil < baseDate!) {
           overdueCount += 1;
           overdueAmount += fee;
         } else if (diffPaid <= 15) {
@@ -137,8 +144,7 @@ export default function HomePage() {
         }
       }
       if (c.end_date) {
-        const endDate = startOfDay(new Date(c.end_date));
-        const diffEnd = Math.ceil((endDate.getTime() - baseDate.getTime()) / (1000 * 60 * 60 * 24));
+        const diffEnd = Math.ceil((endDate!.getTime() - baseDate!.getTime()) / (1000 * 60 * 60 * 24));
         if (diffEnd >= 0 && diffEnd <= 30) {
           expiringCount += 1;
         }
@@ -146,12 +152,13 @@ export default function HomePage() {
     }
 
     return {
-      activeCount,
-      monthlyTotal,
-      overdueCount,
-      overdueAmount,
-      upcomingCount,
-      expiringCount,
+      activeCount: activeCount,
+      monthlyTotal: monthlyTotal,
+      overdueCount: overdueCount,
+      overdueAmount: overdueAmount,
+      upcomingCount: upcomingCount,
+      expiringCount: expiringCount,
+      expiredCount: expiredCount,
     };
   }, [contracts, baseDate]);
 
@@ -370,6 +377,7 @@ const handleDeleteContract = async (contractId: string, clientName: string) => {
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
+            <p className="text-2xl md:text-3xl font-bold tracking-tight leading-tight text-blue-700 mb-1">ОП Паркиране и Репатриране - Габрово</p>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Управление на абонаменти
             </h1>
