@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -50,13 +50,35 @@ export function NewContractDialog({ onOpenChange, open: openProp, onCreate }: Ne
   });
   const [endDate, setEndDate] = useState("");
 
+  // Reset form when dialog opens
+  useEffect(() => {
+    if (open) {
+      setFormData({
+        client_name: "",
+        parkingAddress: "",
+        parkingSpaces: 1,
+        contact_info: "",
+        contract_number: "",
+        start_date: new Date().toISOString().split("T")[0],
+        monthly_fee: "",
+        notes: "",
+        payNow: false,
+        monthsCovered: 1,
+      });
+      setEndDate("");
+    }
+  }, [open]);
+
   const handleStartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setFormData({ ...formData, start_date: val });
     if (val) {
-      const d = new Date(val);
-      d.setMonth(d.getMonth() + 12);
-      setEndDate(d.toISOString().split("T")[0]);
+      const [year, month, day] = val.split("-").map(Number);
+      // Calculate end date = start date + 1 year - 1 day
+      // Safe parsing without timezone shift: new Date(year+1, month-1, day-1)
+      // Example: 2026-01-12 -> 2027-01-11, 2026-12-01 -> 2027-11-30
+      const end = new Date(year + 1, month - 1, day - 1);
+      setEndDate(end.toISOString().split("T")[0]);
     }
   };
 
@@ -182,7 +204,7 @@ export function NewContractDialog({ onOpenChange, open: openProp, onCreate }: Ne
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Крайна дата (автоматично +12 месеца)</Label>
+            <Label>Крайна дата (автоматично 1 година без 1 ден)</Label>
             <Input
               type="date"
               value={endDate}

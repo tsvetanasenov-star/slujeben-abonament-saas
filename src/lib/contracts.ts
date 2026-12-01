@@ -1,7 +1,10 @@
 import { Contract, Payment } from "@/types/database";
-import { getPaymentStatus, getContractStatus } from "@/components/shared/StatusBadge";
-import { formatDateBG, formatCurrency } from "@/components/shared/StatusBadge";
+import { getPaymentStatus, getContractStatus, formatDateBG, formatCurrency } from "@/components/shared/StatusBadge";
 import { startOfDay } from "@/lib/useToday";
+
+// Export status functions for use in sorting and other parts of the app
+export { getPaymentStatus, getContractStatus } from "@/components/shared/StatusBadge";
+export { formatDateBG, formatCurrency } from "@/components/shared/StatusBadge";
 
 export function calculateMonthlyRevenue(contracts: Contract[]): number {
   return contracts.reduce((sum, c) => sum + c.monthly_fee, 0);

@@ -82,8 +82,8 @@ export default function HomePage() {
       const isExpired = endDate !== null && endDate < baseDate!;
       
       if (activeTab === "all") {
-        // Show only active (non-expired) contracts
-        return !isExpired;
+        // Show ALL contracts, search query filters above
+        return true;
       }
       if (!baseDate) return true;
 
@@ -469,7 +469,7 @@ const handleDeleteContract = async (contractId: string, clientName: string) => {
 
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as FilterTab)}>
           <TabsList className="grid w-full grid-cols-5 bg-white border">
-            <TabsTrigger value="all">Всички активни</TabsTrigger>
+            <TabsTrigger value="all">Всички</TabsTrigger>
             <TabsTrigger value="overdue">Просрочени</TabsTrigger>
             <TabsTrigger value="upcoming">Предстоящи</TabsTrigger>
             <TabsTrigger value="expiring">Изтичащи договори</TabsTrigger>
