@@ -45,10 +45,11 @@ export function ContractsTable({
     // Group 3: Изтекли/expired - end_date < today, or regular status at the bottom
 
     const getGroup = (status: ReturnType<typeof getPaymentStatus>): number => {
-      if (status.days !== undefined && status.days < 0) return 0; // overdue
-      if (status.days !== undefined && status.days >= 0 && status.days <= 15) return 1; // upcoming
-      if (status.color === "diamond") return 2; // fully paid
-      return 3; // expired or regular - at the bottom
+      if (status.days !== undefined && status.days < 0) return 0; // overdue (Просрочени)
+      if (status.days !== undefined && status.days >= 0 && status.days <= 15) return 1; // upcoming (Изтича след...)
+      if (status.color === "emerald") return 2; //Платени в срок
+      if (status.color === "diamond") return 3; // Плати изцяло
+      return 4; // expired or regular - at the bottom
     };
 
     const aGroup = getGroup(aStatus);
@@ -138,6 +139,8 @@ export function ContractsTable({
                             ? "warning"
                             : display.paymentStatus.color === "diamond"
                               ? "info"
+                              : display.paymentStatus.color === "emerald"
+                                ? "success"
                               : "success"
                       }
                     >

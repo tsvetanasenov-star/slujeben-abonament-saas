@@ -44,6 +44,7 @@ export function RecordPaymentDialog({ contract, onClose, onSave }: RecordPayment
   const [paymentDate, setPaymentDate] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Банков превод");
   const [documentNumber, setDocumentNumber] = useState("");
+  const [isOneTimePayment, setIsOneTimePayment] = useState(false);
 
   useEffect(() => {
     if (contract) {
@@ -60,6 +61,12 @@ export function RecordPaymentDialog({ contract, onClose, onSave }: RecordPayment
   const hasExpectedFee = contractMonthlyFee <= 0 && expectedMonthlyFee.trim() !== "";
   const calculatedAmount = effectiveMonthlyFee * monthsCovered;
   const amountFromMonths = manualAmount ? Number(manualAmount) : calculatedAmount;
+
+  // One-time payment for full period with 10% discount
+  const oneTimeBaseAmount = effectiveMonthlyFee * 12; // 12 months default
+  const oneTimeDiscountedAmount = Number((oneTimeBaseAmount * 0.9).toFixed(2));
+  const isOneTimeCalculation = isOneTimePayment && monthsCovered === 12;
+  const finalAmount = isOneTimeCalculation ? oneTimeDiscountedAmount : amountFromMonths;
   const autoMonthsFromAmount = effectiveMonthlyFee > 0 && manualAmount ? Math.max(1, Math.round(Number(manualAmount) / effectiveMonthlyFee * 100) / 100) : monthsCovered;
   const isExactMultiple = effectiveMonthlyFee > 0 && manualAmount ? Number(manualAmount) % effectiveMonthlyFee === 0 : true;
 
@@ -92,15 +99,33 @@ export function RecordPaymentDialog({ contract, onClose, onSave }: RecordPayment
       return;
     }
     try {
+      let amountToRecord = finalAmount;
+      let notes = "";
+
+      // Handle one-time payment with 10% discount
+      if (isOneTimePayment && monthsCovered === 12) {
+        const baseAmount = effectiveMonthlyFee * 12;
+        const discountAmount = Number((baseAmount * 0.1).toFixed(2));
+        amountToRecord = oneTimeDiscountedAmount;
+        notes = `10% отстъпка за еднократно плащане на целия период: base ${baseAmount} EUR - discount ${discountAmount} EUR = final ${amountToRecord} EUR`;
+      }
+
+      // Build document number with discount note for one-time payment
+      const docNumber = isOneTimePayment
+        ? `10% отстъпка за еднократно плащане - ${documentNumber || ""}`.trim()
+        : documentNumber;
+
       await onSave?.({
         contract_id: contract.id!,
         contract,
-        amount: Number(amountFromMonths),
-        monthsCovered: autoMonthsFromAmount,
+        amount: amountToRecord,
+        monthsCovered: isOneTimePayment ? 12 : autoMonthsFromAmount,
         paymentDate: paymentDate || new Date().toISOString().split("T")[0],
         paymentMethod,
-        documentNumber,
+        documentNumber: docNumber,
         expectedMonthlyFee: contractMonthlyFee <= 0 ? feeToUse : undefined,
+        // Additional context for the parent component
+        // The one-time payment logic will be handled in handleSavePayment
       });
       onClose?.();
     } catch (err: any) {

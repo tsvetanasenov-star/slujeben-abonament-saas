@@ -290,12 +290,28 @@ export default function HomePage() {
         }
         contractData = found as any;
       }
-      const newPaidUntil = new Date(contractData.paid_until_date || contractData.start_date || new Date().toISOString().split("T")[0]);
+      // Handle one-time payment with 10% discount
+      const discountNote = payment.documentNumber?.includes("10% отстъпка")
+        ? payment.documentNumber
+        : "";
+
+      const newPaidUntil = discountNote.includes("10% отстъпка")
+        ? new Date(contractData.end_date)
+        : new Date(contractData.paid_until_date || contractData.start_date || new Date().toISOString().split("T")[0]);
       newPaidUntil.setMonth(newPaidUntil.getMonth() + payment.monthsCovered);
+
+      const updateData: any = {
+        paid_until_date: newPaidUntil.toISOString().split("T")[0],
+      };
+
+      // If one-time payment with discount, also record the note
+      if (discountNote.includes("10% отстъпка")) {
+        updateData.notes = discountNote;
+      }
 
       const { error: updateError } = await supabase
         .from("contracts")
-        .update({ paid_until_date: newPaidUntil.toISOString().split("T")[0] })
+        .update(updateData)
         .eq("id", payment.contract_id);
 
       if (updateError) {

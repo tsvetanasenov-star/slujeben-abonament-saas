@@ -33,7 +33,7 @@ export interface ContractWithPayments extends Contract {
 
 export interface PaymentStatusInfo {
   label: string;
-  color: "red" | "yellow" | "green" | "diamond";
+  color: "red" | "yellow" | "green" | "diamond" | "emerald";
   days?: number;
   icon: string;
 }

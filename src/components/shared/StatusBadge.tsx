@@ -21,7 +21,7 @@ export function getPaymentStatus(
     (paidUntil.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24)
   );
 
-  // Платени изцяло
+  // Платени изцяло - всички вноски за цял срок са плащани
   if (end && paidUntil >= end) {
     return {
       label: "Платени изцяло",
@@ -41,7 +41,7 @@ export function getPaymentStatus(
   }
 
   // Предстои плащане (до 15 дни)
-  if (diffDays <= 15) {
+  if (diffDays >= 0 && diffDays <= 15) {
     return {
       label: `Изтича след ${diffDays} дни`,
       color: "yellow",
@@ -50,10 +50,11 @@ export function getPaymentStatus(
     };
   }
 
-  // Редовен
+  // Платени в срок - редовни месечни плащания, няма дата на изтичане,
+  // paid_until е в бъдеще, но още не е achievement end_date-то
   return {
-    label: "Редовен",
-    color: "green",
+    label: "Платени в срок",
+    color: "emerald",
     days: diffDays,
     icon: "🟢",
   };
